@@ -146,6 +146,11 @@ async fn open_pane_devtools(app: AppHandle, label: String) -> Result<(), String>
 
 fn main() {
     tauri::Builder::default()
+        .setup(|app| {
+            app.handle()
+                .plugin(tauri_plugin_window_state::Builder::default().build())?;
+            Ok(())
+        })
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             create_pane_webview,

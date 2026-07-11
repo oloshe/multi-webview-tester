@@ -122,6 +122,7 @@ export default function App() {
   const [paneCount, setPaneCount] = useState(DEFAULT_COUNT);
   const [panes, setPanes] = useState<Pane[]>(initialPanes);
   const [urlHistory, setUrlHistory] = useState<string[]>(loadUrlHistory);
+  const [focusedUrlPaneId, setFocusedUrlPaneId] = useState<number | null>(null);
   const panesRef = useRef(panes);
   const startedRef = useRef(false);
 
@@ -388,6 +389,8 @@ export default function App() {
 
       {panes.map((pane) => {
         const suggestionsId = `url-history-${pane.id}`;
+        const suggestions = filteredHistory(urlHistory, pane.url);
+        const showSuggestions = focusedUrlPaneId === pane.id && suggestions.length > 0;
 
         return (
           <section
@@ -404,7 +407,12 @@ export default function App() {
               <input
                 className="pane-url"
                 value={pane.url}
-                list={suggestionsId}
+                autoComplete="off"
+                aria-autocomplete="list"
+                aria-controls={suggestionsId}
+                aria-expanded={showSuggestions}
+                onFocus={() => setFocusedUrlPaneId(pane.id)}
+                onBlur={() => setFocusedUrlPaneId(null)}
                 onChange={(event) => handleUrlChange(pane.id, event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
@@ -412,11 +420,25 @@ export default function App() {
                   }
                 }}
               />
-              <datalist id={suggestionsId}>
-                {filteredHistory(urlHistory, pane.url).map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
+              {showSuggestions && (
+                <ul className="url-suggestions" id={suggestionsId} role="listbox">
+                  {suggestions.map((item) => (
+                    <li key={item} role="option">
+                      <button
+                        type="button"
+                        title={item}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          handleUrlChange(pane.id, item);
+                          setFocusedUrlPaneId(null);
+                        }}
+                      >
+                        {item}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div className="pane-action-row">
               <strong>Pane {pane.id + 1}</strong>
